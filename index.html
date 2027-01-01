@@ -7,45 +7,54 @@
   <meta name="apple-mobile-web-app-title" content="Privat Quran">
   <meta name="theme-color" content="#0f766e">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="icon-192.png?v=2">
   <style>
     html,body{margin:0;height:100%;font-family:sans-serif}
-    iframe{border:0;width:100%;height:100%;display:block}
-    #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff}
-    #install{display:none;position:fixed;left:16px;right:16px;bottom:16px;gap:8px}
-    #install button{padding:14px;border:0;border-radius:10px;font-size:16px}
-    #btnInstall{flex:1;background:#0f766e;color:#fff}
+    body{display:flex;flex-direction:column;height:100dvh}
+    header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0f766e;color:#fff}
+    header img{width:40px;height:40px;border-radius:8px;border:1px solid #fff6}
+    header b{flex:1}
+    #btnInstall{padding:9px 14px;border:0;border-radius:8px;background:#fff;color:#0f766e;font-weight:bold}
+    iframe{flex:1;border:0;width:100%}
   </style>
 </head>
 <body>
-  <div id="loading">Memuat aplikasi...</div>
-  <iframe id="app" title="Privat Belajar Quran"
+  <header>
+    <img src="icon-192.png?v=2" alt="Logo">
+    <b>Privat Belajar Quran</b>
+    <button id="btnInstall">📲 Instal</button>
+  </header>
+  <iframe title="Privat Belajar Quran"
     src="https://script.google.com/macros/s/AKfycbyVhSzTmbL2-QOdELuXNoQBExFHFBMMOZMdX9zFytB_TaVLJ2cpah-1R9jPPUXT6gUf/exec"
     allow="camera; microphone; geolocation; clipboard-write"></iframe>
-  <div id="install">
-    <button id="btnInstall">Instal Aplikasi</button>
-    <button id="btnClose">✕</button>
-  </div>
   <script>
-    document.getElementById('app').onload = () =>
-      document.getElementById('loading').style.display = 'none';
-
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-    const box = document.getElementById('install');
+    const btn = document.getElementById('btnInstall');
     let promptEvent;
+
+    // tombol disembunyikan kalau sudah dibuka sebagai aplikasi
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone)
+      btn.style.display = 'none';
+
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       promptEvent = e;
-      box.style.display = 'flex';
     });
-    document.getElementById('btnInstall').onclick = async () => {
-      promptEvent.prompt();
-      await promptEvent.userChoice;
-      box.style.display = 'none';
+
+    btn.onclick = async () => {
+      if (promptEvent) {
+        promptEvent.prompt();
+        await promptEvent.userChoice;
+        promptEvent = null;
+      } else {
+        alert('Cara instal:\n\n' +
+          'Android (Chrome): menu ⋮ > Tambahkan ke layar utama\n' +
+          'iPhone (Safari): tombol Bagikan > Tambah ke Layar Utama\n' +
+          'Mac (Safari): menu File > Tambahkan ke Dock');
+      }
     };
-    document.getElementById('btnClose').onclick = () => box.style.display = 'none';
   </script>
 </body>
 </html>
