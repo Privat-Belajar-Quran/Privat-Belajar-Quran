@@ -2,31 +2,569 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#8c6239" />
   <link rel="manifest" href="manifest.json" />
-  <title>Tahfidz Qohton</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <title>Monitoring Tahfidz & Tajwid - Qohton</title>
   <style>
-    html, body, iframe {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      background: #faf6ef;
-      overflow: hidden;
+    :root {
+      --bg-cream: #faf6ef;
+      --card-cream: #fffdf9;
+      --border-cream: #eadfce;
+      --accent-warm: #8c6239;
+      --accent-soft: #efe5d8;
+      --text-main: #3b2f25;
+      --text-muted: #7a6858;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .profile-banner {
+      background: linear-gradient(135deg, #efe4d4, #e3d1b8);
+      color: var(--text-main);
+      border: 1px solid var(--border-cream);
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(140, 98, 57, 0.08);
+    }
+
+    .target-box {
+      background: rgba(255, 253, 249, 0.78);
+      border: 1px solid var(--border-cream);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .card {
+      background-color: var(--card-cream);
+      border: 1px solid var(--border-cream);
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(140, 98, 57, 0.06);
+    }
+
+    .form-control, .form-select {
+      background-color: #fffcf7;
+      border-color: var(--border-cream);
+      color: var(--text-main);
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent-warm);
+      box-shadow: 0 0 0 0.2rem rgba(140, 98, 57, 0.15);
+    }
+
+    .nav-pills .nav-link {
+      color: var(--text-muted);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--border-cream);
+    }
+
+    .nav-pills .nav-link.active {
+      background-color: var(--accent-warm);
+      color: #fffdf9;
+      border-color: var(--accent-warm);
+    }
+
+    .btn-warm {
+      background-color: var(--accent-warm);
+      border-color: var(--accent-warm);
+      color: #fffdf9;
+    }
+
+    .btn-warm:hover {
+      background-color: #734f2d;
+      border-color: #734f2d;
+      color: #fffdf9;
+    }
+
+    .alert-cream {
+      background-color: var(--accent-soft);
+      border: 1px solid var(--border-cream);
+      color: var(--text-main);
+    }
+
+    .locked-badge {
+      font-size: 0.75rem;
+      background-color: #e6d5bf;
+      color: #5a3e23;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <iframe
-    src="https://script.google.com/macros/s/AKfycbxy1dIAHn-foguOtNMlD99C8jR-kAXTvl_WCCCC6gashPepZfCGA1e84ocErDrurGrY/exec"
-    allow="clipboard-read; clipboard-write"
-  ></iframe>
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js");
+
+<div class="container py-4" style="max-width: 780px;">
+  <!-- Kartu Profil Santri -->
+  <div class="profile-banner p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+      <div>
+        <span class="badge bg-light text-dark border mb-1">Kartu Kontrol Tahfidz</span>
+        <h3 class="mb-0 fw-bold" id="profilNama">Memuat...</h3>
+        <small style="color: var(--text-muted);">Umur: <span id="profilUmur">-</span> Tahun</small>
+      </div>
+      <div style="min-width: 150px;">
+        <label class="form-label small mb-1" style="color: var(--text-muted);">Pilih Bulan:</label>
+        <select class="form-select form-select-sm fw-bold" id="selectBulan" onchange="muatDataBulan()"></select>
+      </div>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="target-box">
+          <div class="small" style="color: var(--text-muted);">Target Hafalan</div>
+          <div class="fw-bold" id="targetHafalan">-</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="target-box">
+          <div class="small" style="color: var(--text-muted);">Target Tajwid</div>
+          <div class="fw-bold" id="targetTajwid">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigasi Menu -->
+  <ul class="nav nav-pills mb-3 justify-content-center gap-2" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active fw-semibold" id="btnTabInput" data-bs-toggle="pill" data-bs-target="#tab-input" type="button" onclick="cekAksesInput()">
+        Input Setoran
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-hafalan" type="button">
+        Rekap Hafalan
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-tajwid" type="button">
+        Rekap Tajwid
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- TAB 1: FORM INPUT -->
+    <div class="tab-pane fade show active" id="tab-input">
+      <div class="card p-4" id="lockScreen">
+        <div class="text-center mb-3">
+          <span class="locked-badge">Akses Terbatas</span>
+          <h5 class="fw-bold mt-2 mb-1">Masukkan Sandi Input Setoran</h5>
+          <p class="small mb-0" style="color: var(--text-muted);">Khusus musyrif / pengajar untuk mencatat setoran.</p>
+        </div>
+        <form onsubmit="verifikasiSandi(event)" class="mx-auto" style="max-width: 340px;">
+          <div class="mb-3">
+            <input type="password" class="form-control text-center" id="inputSandi" placeholder="Ketik sandi..." required>
+          </div>
+          <button type="submit" class="btn btn-warm w-100 fw-semibold">Buka Form Input</button>
+          <div class="text-danger small text-center mt-2 d-none" id="errorSandi">Sandi salah. Coba lagi.</div>
+        </form>
+      </div>
+
+      <div class="card p-4 d-none" id="formContainer">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Form Input Setoran</h6>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="kunciInput()">Kunci Kembali</button>
+        </div>
+
+        <form id="formSetoran">
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Kategori Setoran</label>
+              <select class="form-select" id="kategori" onchange="toggleFormKategori()" required>
+                <option value="Hafalan">Setoran Hafalan (Al-Qur'an)</option>
+                <option value="Tajwid">Setoran Tajwid (Buku MBB)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Pekan</label>
+              <select class="form-select" id="pekan" required>
+                <option value="Pekan 1">Pekan 1</option>
+                <option value="Pekan 2">Pekan 2</option>
+                <option value="Pekan 3">Pekan 3</option>
+                <option value="Pekan 4">Pekan 4</option>
+                <option value="Pekan 5">Pekan 5</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3" id="groupSurat">
+            <label class="form-label fw-semibold">Nama Surat</label>
+            <select class="form-select" id="surat" required>
+              <option value="">-- Pilih Surat --</option>
+              <optgroup label="Juz 29">
+                <option value="Al-Mulk">Al-Mulk (67)</option>
+                <option value="Al-Qalam">Al-Qalam (68)</option>
+                <option value="Al-Haqqah">Al-Haqqah (69)</option>
+                <option value="Al-Ma'arij">Al-Ma'arij (70)</option>
+                <option value="Nuh">Nuh (71)</option>
+                <option value="Al-Jinn">Al-Jinn (72)</option>
+                <option value="Al-Muzzammil">Al-Muzzammil (73)</option>
+                <option value="Al-Muddaththir">Al-Muddaththir (74)</option>
+                <option value="Al-Qiyamah">Al-Qiyamah (75)</option>
+                <option value="Al-Insan">Al-Insan (76)</option>
+                <option value="Al-Mursalat">Al-Mursalat (77)</option>
+              </optgroup>
+              <optgroup label="Juz 30">
+                <option value="An-Naba'">An-Naba' (78)</option>
+                <option value="An-Nazi'at">An-Nazi'at (79)</option>
+                <option value="'Abasa">'Abasa (80)</option>
+                <option value="At-Takwir">At-Takwir (81)</option>
+                <option value="Al-Infitar">Al-Infitar (82)</option>
+                <option value="Al-Mutaffifin">Al-Mutaffifin (83)</option>
+                <option value="Al-Inshiqaq">Al-Inshiqaq (84)</option>
+                <option value="Al-Buruj">Al-Buruj (85)</option>
+                <option value="At-Tariq">At-Tariq (86)</option>
+                <option value="Al-A'la">Al-A'la (87)</option>
+                <option value="Al-Ghashiyah">Al-Ghashiyah (88)</option>
+                <option value="Al-Fajr">Al-Fajr (89)</option>
+                <option value="Al-Balad">Al-Balad (90)</option>
+                <option value="Ash-Shams">Ash-Shams (91)</option>
+                <option value="Al-Layl">Al-Layl (92)</option>
+                <option value="Ad-Duha">Ad-Duha (93)</option>
+                <option value="Ash-Sharh">Ash-Sharh (94)</option>
+                <option value="At-Tin">At-Tin (95)</option>
+                <option value="Al-'Alaq">Al-'Alaq (96)</option>
+                <option value="Al-Qadr">Al-Qadr (97)</option>
+                <option value="Al-Bayyinah">Al-Bayyinah (98)</option>
+                <option value="Az-Zalzalah">Az-Zalzalah (99)</option>
+                <option value="Al-'Adiyat">Al-'Adiyat (100)</option>
+                <option value="Al-Qari'ah">Al-Qari'ah (101)</option>
+                <option value="At-Takathur">At-Takathur (102)</option>
+                <option value="Al-'Asr">Al-'Asr (103)</option>
+                <option value="Al-Humazah">Al-Humazah (104)</option>
+                <option value="Al-Fil">Al-Fil (105)</option>
+                <option value="Quraysh">Quraysh (106)</option>
+                <option value="Al-Ma'un">Al-Ma'un (107)</option>
+                <option value="Al-Kawthar">Al-Kawthar (108)</option>
+                <option value="Al-Kafirun">Al-Kafirun (109)</option>
+                <option value="An-Nasr">An-Nasr (110)</option>
+                <option value="Al-Masad">Al-Masad (111)</option>
+                <option value="Al-Ikhlas">Al-Ikhlas (112)</option>
+                <option value="Al-Falaq">Al-Falaq (113)</option>
+                <option value="An-Nas">An-Nas (114)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold" id="labelDari">Ayat Dari</label>
+              <input type="number" class="form-control" id="dari" min="1" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold" id="labelSampai">Ayat Sampai</label>
+              <input type="number" class="form-control" id="sampai" min="1" required>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Predikat Kelancaran</label>
+              <select class="form-select" id="kelancaran" required>
+                <option value="Mumtaz">Mumtaz</option>
+                <option value="Jayyid Jiddan">Jayyid Jiddan</option>
+                <option value="Jayyid">Jayyid</option>
+                <option value="Maqbul">Maqbul</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Predikat Tajwid</label>
+              <select class="form-select" id="tajwid" required>
+                <option value="Mumtaz">Mumtaz</option>
+                <option value="Jayyid Jiddan">Jayyid Jiddan</option>
+                <option value="Jayyid">Jayyid</option>
+                <option value="Maqbul">Maqbul</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Status Setoran</label>
+            <select class="form-select" id="status" required>
+              <option value="Lulus">Lulus</option>
+              <option value="Ulang">Ulang</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-warm w-100 py-2 fw-bold" id="btnSimpan">Simpan ke Google Sheet</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 2: REKAP HAFALAN -->
+    <div class="tab-pane fade" id="tab-hafalan">
+      <div class="card p-3">
+        <div class="alert alert-cream py-2 mb-3 d-flex justify-content-between">
+          <span>Capaian Target Hafalan:</span>
+          <strong id="infoCapaianHafalan">-</strong>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-7">
+            <input type="text" class="form-control form-control-sm" id="filterHafalan" placeholder="Cari surat atau pekan..." oninput="renderHafalan()">
+          </div>
+          <div class="col-5">
+            <select class="form-select form-select-sm" id="statusHafalan" onchange="renderHafalan()">
+              <option value="">Semua Status</option>
+              <option value="Lulus">Lulus</option>
+              <option value="Ulang">Ulang</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Pekan</th>
+                <th>Surat</th>
+                <th>Ayat</th>
+                <th>Kelancaran</th>
+                <th>Tajwid</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tabelHafalan">
+              <tr><td colspan="6" class="text-center">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: REKAP TAJWID -->
+    <div class="tab-pane fade" id="tab-tajwid">
+      <div class="card p-3">
+        <div class="alert alert-cream py-2 mb-3 d-flex justify-content-between">
+          <span>Capaian Target Tajwid:</span>
+          <strong id="infoCapaianTajwid">-</strong>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Pekan</th>
+                <th>Halaman</th>
+                <th>Kelancaran</th>
+                <th>Tajwid</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tabelTajwid">
+              <tr><td colspan="5" class="text-center">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxy1dIAHn-foguOtNMlD99C8jR-kAXTvl_WCCCC6gashPepZfCGA1e84ocErDrurGrY/exec';
+  const SANDI_INPUT = 'masija';
+  let inputTerbuka = false;
+  let cacheHafalan = [];
+  let cacheTajwid = [];
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js?v=2');
+  }
+
+  window.onload = async function() {
+    try {
+      const resp = await fetch(`${API_URL}?action=init`);
+      const res = await resp.json();
+
+      document.getElementById('profilNama').innerText = res.profil.nama;
+      document.getElementById('profilUmur').innerText = res.profil.umur;
+      document.getElementById('targetHafalan').innerText = res.profil.targetHafalan;
+      document.getElementById('targetTajwid').innerText = res.profil.targetTajwid;
+
+      const selectBulan = document.getElementById('selectBulan');
+      selectBulan.innerHTML = '';
+      res.daftarBulan.forEach(bulan => {
+        selectBulan.innerHTML += `<option value="${bulan}">${bulan}</option>`;
+      });
+
+      await muatDataBulan();
+    } catch (err) {
+      document.getElementById('profilNama').innerText = 'Gagal memuat data';
+      console.error(err);
     }
-  </script>
+  };
+
+  function cekAksesInput() {
+    if (!inputTerbuka) {
+      document.getElementById('lockScreen').classList.remove('d-none');
+      document.getElementById('formContainer').classList.add('d-none');
+    }
+  }
+
+  function verifikasiSandi(e) {
+    e.preventDefault();
+    const val = document.getElementById('inputSandi').value.trim();
+    const err = document.getElementById('errorSandi');
+    if (val === SANDI_INPUT) {
+      inputTerbuka = true;
+      err.classList.add('d-none');
+      document.getElementById('inputSandi').value = '';
+      document.getElementById('lockScreen').classList.add('d-none');
+      document.getElementById('formContainer').classList.remove('d-none');
+    } else {
+      err.classList.remove('d-none');
+    }
+  }
+
+  function kunciInput() {
+    inputTerbuka = false;
+    document.getElementById('formContainer').classList.add('d-none');
+    document.getElementById('lockScreen').classList.remove('d-none');
+  }
+
+  function toggleFormKategori() {
+    const kat = document.getElementById('kategori').value;
+    const groupSurat = document.getElementById('groupSurat');
+    const selectSurat = document.getElementById('surat');
+    const labelDari = document.getElementById('labelDari');
+    const labelSampai = document.getElementById('labelSampai');
+
+    if (kat === 'Hafalan') {
+      groupSurat.style.display = 'block';
+      selectSurat.required = true;
+      labelDari.innerText = 'Ayat Dari';
+      labelSampai.innerText = 'Ayat Sampai';
+    } else {
+      groupSurat.style.display = 'none';
+      selectSurat.required = false;
+      labelDari.innerText = 'Halaman Dari';
+      labelSampai.innerText = 'Halaman Sampai';
+    }
+  }
+
+  function renderHafalan() {
+    const q = (document.getElementById('filterHafalan').value || '').toLowerCase().trim();
+    const st = (document.getElementById('statusHafalan').value || '').toLowerCase();
+    const tbody = document.getElementById('tabelHafalan');
+
+    const filtered = cacheHafalan.filter(h => {
+      const matchText = !q || `${h.pekan} ${h.surat}`.toLowerCase().includes(q);
+      const matchStatus = !st || (h.status || '').toLowerCase().includes(st);
+      return matchText && matchStatus;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada setoran hafalan di bulan ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(h => {
+      const isLulus = (h.status || '').toLowerCase().includes('lulus');
+      const badge = isLulus ? 'bg-success' : 'bg-warning text-dark';
+      return `
+        <tr>
+          <td><span class="badge bg-secondary">${h.pekan}</span></td>
+          <td class="fw-semibold">${h.surat}</td>
+          <td>${h.dari} - ${h.sampai}</td>
+          <td>${h.kelancaran}</td>
+          <td>${h.tajwid}</td>
+          <td><span class="badge ${badge}">${h.status}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderTajwid() {
+    const tbody = document.getElementById('tabelTajwid');
+    if (!cacheTajwid.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Belum ada setoran tajwid di bulan ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = cacheTajwid.map(t => {
+      const isLulus = (t.status || '').toLowerCase().includes('lulus');
+      const badge = isLulus ? 'bg-success' : 'bg-warning text-dark';
+      return `
+        <tr>
+          <td><span class="badge bg-secondary">${t.pekan}</span></td>
+          <td class="fw-semibold">Hal. ${t.dari} - ${t.sampai}</td>
+          <td>${t.kelancaran}</td>
+          <td>${t.tajwid}</td>
+          <td><span class="badge ${badge}">${t.status}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function muatDataBulan() {
+    const bulan = document.getElementById('selectBulan').value;
+    if (!bulan) return;
+
+    try {
+      const resp = await fetch(`${API_URL}?action=bulan&bulan=${encodeURIComponent(bulan)}`);
+      const data = await resp.json();
+
+      cacheHafalan = data.hafalan || [];
+      cacheTajwid = data.tajwid || [];
+      document.getElementById('infoCapaianHafalan').innerText = data.capaianHafalan;
+      document.getElementById('infoCapaianTajwid').innerText = data.capaianTajwid;
+
+      renderHafalan();
+      renderTajwid();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  document.getElementById('formSetoran').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const dari = Number(document.getElementById('dari').value);
+    const sampai = Number(document.getElementById('sampai').value);
+    if (sampai < dari) {
+      alert('Nilai "Sampai" tidak boleh lebih kecil dari "Dari".');
+      return;
+    }
+
+    const btn = document.getElementById('btnSimpan');
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+
+    const payload = {
+      bulan: document.getElementById('selectBulan').value,
+      kategori: document.getElementById('kategori').value,
+      pekan: document.getElementById('pekan').value,
+      surat: document.getElementById('surat').value,
+      dari: dari,
+      sampai: sampai,
+      kelancaran: document.getElementById('kelancaran').value,
+      tajwid: document.getElementById('tajwid').value,
+      status: document.getElementById('status').value
+    };
+
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await resp.json();
+      alert(res.pesan);
+      document.getElementById('formSetoran').reset();
+      toggleFormKategori();
+      await muatDataBulan();
+    } catch (err) {
+      alert('Gagal menyimpan: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Simpan ke Google Sheet';
+    }
+  });
+</script>
 </body>
 </html>
