@@ -2,58 +2,190 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privat Belajar Quran</title>
   <meta name="apple-mobile-web-app-title" content="Privat Quran">
   <meta name="theme-color" content="#f8f3e8">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo-192.png">
   <link rel="apple-touch-icon" href="logo-192.png">
-  <style>
-    html,body{margin:0;font-family:sans-serif;background:#f8f3e8}
-    body{display:flex;flex-direction:column;height:100vh;height:100dvh}
-    header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f8f3e8;color:#6b5330;border-bottom:1px solid #e8dcc2}
-    header img{width:44px;height:44px;border-radius:10px}
-    header b{flex:1}
-    #btnInstall{padding:9px 18px;border:0;border-radius:8px;background:#b8955a;color:#fff;font-weight:bold;cursor:pointer}
-    iframe{flex:1;border:0;width:100%}
-  </style>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f9f6f0;color:#3b2f28;font-family:system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f8f3e8;border-bottom:1px solid #e8dcc2}
+  header img{width:44px;height:44px;border-radius:10px}
+  header b{flex:1;color:#6b5330}
+  main{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+  h2{font-size:19px;margin:6px 0 12px;text-align:center}
+  h3{font-size:16px;margin:0 0 10px;color:#86643f}
+  .hero{background:#ede4da;border:1px solid #e6dbcc;border-radius:22px;padding:22px 18px;margin-bottom:16px;text-align:center}
+  .hero img{width:96px;height:96px;border-radius:22px}
+  .hero h1{font-size:23px;line-height:1.35;margin:12px 0}
+  .hero span{display:inline-block;background:#fffdfa;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:bold;color:#86643f}
+  .blok{background:#fffdfa;border:1px solid #ece3d6;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px #5a45270f}
+  label{display:block;font-size:13px;margin:8px 0 4px}
+  input,select{width:100%;padding:11px;border:1px solid #e6dbcc;border-radius:10px;background:#fdfbf7;color:inherit;font-size:16px}
+  button{padding:11px 16px;border:0;border-radius:10px;background:#86643f;color:#fff;font-size:15px;font-weight:bold;cursor:pointer}
+  button:disabled{opacity:.5}
+  .penuh{width:100%;margin-top:14px}
+  .tipis{background:#ede4da;color:#7a6756;margin-bottom:12px}
+  .nama{display:block;width:100%;text-align:left;margin-bottom:10px;padding:16px;background:#fffdfa;color:#3b2f28;border:1px solid #ece3d6;border-left:6px solid #86643f;border-radius:16px}
+  .saklar{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:16px;margin:0;cursor:pointer}
+  .saklar input{appearance:none;-webkit-appearance:none;width:48px;height:27px;padding:0;border:0;border-radius:20px;background:#ddd0bf;position:relative;flex:none;cursor:pointer}
+  .saklar input:after{content:"";position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .saklar input:checked{background:#86643f}
+  .saklar input:checked:after{left:24px}
+  .anak{margin:0 0 4px 12px;padding-left:12px;border-left:3px solid #e0d1bb}
+  .gulir{overflow-x:auto;border:1px solid #e6dbcc;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}
+  th{background:#ede4da}
+  th,td{padding:8px 6px;border-bottom:1px solid #ece3d6;border-right:1px solid #ece3d6}
+  tr>*:last-child{border-right:0}
+  tbody tr:last-child td{border-bottom:0}
+  .Ulang{color:#b3402f;font-weight:bold}.Lulus{color:#3d7a46;font-weight:bold}
+  #pesan{position:fixed;left:16px;right:16px;bottom:16px;max-width:600px;margin:auto;padding:12px;border-radius:10px;background:#3b2f28;color:#fff;text-align:center;display:none}
+</style>
 </head>
 <body>
-  <header>
-    <img src="logo-192.png" alt="Logo">
-    <b>Privat Belajar Quran</b>
-    <button id="btnInstall">Instal</button>
-  </header>
-  <iframe title="Privat Belajar Quran"
-    src="https://script.google.com/macros/s/AKfycbyVhSzTmbL2-QOdELuXNoQBExFHFBMMOZMdX9zFytB_TaVLJ2cpah-1R9jPPUXT6gUf/exec"
-    allow="camera; microphone; geolocation; clipboard-write"></iframe>
-  <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+<header><img src="logo-192.png" alt="Logo"><b>Privat Belajar Quran</b><button id="btnInstall">Instal</button></header>
+<main id="app"></main>
+<div id="pesan"></div>
+<script>
+// Web app URL dari Apps Script
+const API = 'https://script.google.com/macros/s/AKfycbzl3a3ycY4mWiBzpky4zYI4_8_ihU8phnxTGIDXq_CDWtC9uWqAe63e8n6c04iaHwW0/exec';
 
-    const btn = document.getElementById('btnInstall');
-    let promptEvent;
+const app = document.getElementById('app');
+const hero = (judul, label) => '<div class="hero"><img src="logo-192.png" alt="Logo"><h1>' + judul + '</h1><span>' + label + '</span></div>';
+let sesi = null;
 
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone)
-      btn.style.display = 'none';
+const aman = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const opsi = (arr, label) => arr.map(x => '<option value="' + aman(x) + '">' + aman(label ? label(x) : x) + '</option>').join('');
 
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      promptEvent = e;
+function pesan(t) {
+  const p = $('pesan'); p.textContent = t; p.style.display = 'block';
+  clearTimeout(p.t); p.t = setTimeout(() => p.style.display = 'none', 3000);
+}
+function panggil(nama, args, sukses, selesai) {
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) })
+    .then(r => r.json())
+    .catch(() => ({ ok: false, pesan: 'Tidak bisa terhubung. Cek internet atau link API.' }))
+    .then(j => { if (selesai) selesai(); if (j.ok) sukses(j.hasil); else pesan(j.pesan); });
+}
+
+// ===== PORTAL UTAMA =====
+function halamanUtama() {
+  sesi = null;
+  app.innerHTML =
+    hero('Pembelajaran Al-Qur\'an Secara Intensif', 'Privat Belajar Quran') +
+    '<form class="blok" id="fPeserta"><h3>Portal Masuk Peserta</h3>' +
+    '<label>Username</label><input id="user" autocapitalize="none" required>' +
+    '<label>Password</label><input id="sandi" type="password" required>' +
+    '<button class="penuh">Masuk</button></form>' +
+    '<form class="blok" id="fGuru"><h3>Portal Masuk Pengajar</h3>' +
+    '<label>Password</label><input id="sandiGuru" type="password" required>' +
+    '<button class="penuh">Masuk</button></form>';
+  const kirim = (form, fn, args, lanjut) => form.onsubmit = e => {
+    e.preventDefault();
+    const b = form.querySelector('button'); b.disabled = true;
+    panggil(fn, args(), h => { sesi = h; lanjut(); }, () => b.disabled = false);
+  };
+  kirim($('fPeserta'), 'masukPeserta', () => [$('user').value, $('sandi').value], halamanPeserta);
+  kirim($('fGuru'), 'masukPengajar', () => [$('sandiGuru').value], halamanPengajar);
+}
+
+// ===== PORTAL PESERTA =====
+const saklar = (id, teks) => '<label class="saklar"><span>' + teks + '</span><input type="checkbox" id="' + id + '"></label>';
+
+function halamanPeserta() {
+  app.innerHTML = '<button class="tipis" id="keluar">Keluar</button>' + hero(aman(sesi.nama), 'Peserta') +
+    (!sesi.punyaData ? '' :
+    '<div class="blok"><h2>Hasil Pembelajaran Peserta</h2>' +
+    ['taqdim','talqin'].map(j => saklar(j, j === 'taqdim' ? 'Taqdim' : 'Talqin') +
+      '<div class="anak" id="anak_' + j + '" hidden>' + saklar(j + '_hafalan', 'Hafalan') + saklar(j + '_mbb', 'MBB') + '</div>').join('') +
+    '</div><div id="wadah" hidden><div class="blok"><label>Bulan</label><select id="bulan">' + opsi(sesi.opsi.bulan) +
+    '</select></div><div id="tabel"></div></div>');
+  $('keluar').onclick = halamanUtama;
+  if (!sesi.punyaData) return;
+
+  const boleh = ['taqdim','talqin'];
+  let pilihan = '', data = null, urutan = 0;
+  function muat() {
+    const n = ++urutan, s = sesi;
+    data = null; $('tabel').innerHTML = '<div class="blok">Memuat...</div>';
+    panggil('ambilData', [s.token, '', $('bulan').value], h => {
+      if (n !== urutan || s !== sesi || !$('tabel')) return;
+      data = h; gambar();
     });
-
-    btn.onclick = async () => {
-      if (promptEvent) {
-        promptEvent.prompt();
-        await promptEvent.userChoice;
-        promptEvent = null;
-      } else {
-        alert('Cara instal:\n\n' +
-          'Android (Chrome): menu ⋮ > Tambahkan ke layar utama\n' +
-          'iPhone (Safari): tombol Bagikan > Tambah ke Layar Utama\n' +
-          'Mac (Safari): menu File > Tambahkan ke Dock');
-      }
+  }
+  function gambar() {
+    $('wadah').hidden = !pilihan;
+    if (pilihan && data) $('tabel').innerHTML = tabelPekan(data, pilihan);
+  }
+  boleh.forEach(j => {
+    $(j).onchange = () => {
+      boleh.forEach(k => {
+        if (k !== j) $(k).checked = false;
+        $('anak_' + k).hidden = !$(k).checked;
+        $(k + '_hafalan').checked = $(k + '_mbb').checked = false;
+      });
+      pilihan = ''; gambar();
     };
-  </script>
-</body>
-</html>
+    ['hafalan','mbb'].forEach(m => $(j + '_' + m).onchange = () => {
+      const id = j + '_' + m, nyala = $(id).checked;
+      $(j + '_hafalan').checked = $(j + '_mbb').checked = false;
+      $(id).checked = nyala;
+      pilihan = nyala ? id : ''; gambar();
+    });
+  });
+  $('bulan').onchange = muat;
+  muat();
+}
+
+function tabelPekan(data, jenis) {
+  const taqdim = jenis.startsWith('taqdim'), mbb = jenis.endsWith('mbb');
+  const kolom = [['pertemuan','Pertemuan'], mbb ? ['jilid','Jilid'] : ['surat','Surat'],
+    ['dari', mbb ? 'Hal. Dari' : 'Ayat Dari'], ['ke', mbb ? 'Hal. Ke' : 'Ayat Ke']];
+  if (taqdim) kolom.push(['kelancaran','Kelancaran'], ['tajwid','Tajwid'], ['status','Status']);
+  const pekan = [...new Set(data.map(d => d.pekan))];
+  return pekan.map(p => '<div class="blok"><h3>Pekan ' + p + '</h3><div class="gulir"><table><thead><tr>' +
+    kolom.map(k => '<th>' + k[1] + '</th>').join('') + '</tr></thead><tbody>' +
+    data.filter(d => d.pekan === p).map(d => '<tr>' + kolom.map(k => {
+      const v = k[0] === 'pertemuan' ? d.pertemuan : d[jenis][k[0]];
+      return '<td class="' + (k[0] === 'status' ? aman(v) : '') + '">' + aman(v || '-') + '</td>';
+    }).join('') + '</tr>').join('') + '</tbody></table></div></div>').join('');
+}
+
+// ===== PORTAL PENGAJAR =====
+function halamanPengajar() {
+  app.innerHTML = '<button class="tipis" id="keluar">Keluar</button>' +
+    hero('Silakan isi hasil pembelajaran peserta', 'Pengajar') +
+    sesi.peserta.map((p, i) => '<button class="nama" data-i="' + i + '">' + aman(p.nama) + '</button>').join('');
+  $('keluar').onclick = halamanUtama;
+  app.querySelectorAll('.nama').forEach(b => b.onclick = () => halamanIsi(sesi.peserta[b.dataset.i]));
+}
+
+const KET = { 'Mumtaz':'salah tidak lebih dari 4', 'Baik Sekali':'salah tidak lebih dari 8', 'Baik':'salah tidak lebih dari 12',
+  'Diterima':'salah tidak lebih dari 16', 'Tertolak':'salah lebih dari 20' };
+
+function halamanIsi(p) {
+  app.innerHTML = '<button class="tipis" id="kembali">Kembali</button>' + hero(aman(p.nama), 'Input hasil pembelajaran') + '<div id="isi"></div>';
+  $('kembali').onclick = halamanPengajar;
+  if (!p.punyaData) return;
+
+  const o = sesi.opsi;
+  $('isi').innerHTML =
+    '<div class="blok"><label>Bulan</label><select id="bulan">' + opsi(o.bulan) + '</select>' +
+    '<label>Pekan</label><select id="pekan"></select><label>Pertemuan</label><select id="pertemuan"></select>' +
+    '<label>Jenis</label><select id="tahap"><option value="taqdim">Taqdim</option><option value="talqin">Talqin</option></select></div>' +
+    '<div class="blok">' + saklar('sHafalan', 'Hafalan') + saklar('sMbb', 'MBB') + '</div>' +
+    '<form id="form" class="blok" hidden></form>';
+
+  let data = [], materi = '', urutan = 0;
+  const jenis = () => $('tahap').value + '_' + materi;
+  const baris = () => data.find(d => d.pekan == $('pekan').value && d.pertemuan == $('pertemuan').value);
+  const angka = (id, teks) => '<label>' + teks + '</label><input id="' + id + '" type="number" min="1" max="999" required>';
+  const pilih = (id, teks, arr, label) => '<label>' + teks + '</label><select id="' + id + '" required><option value="">- pilih -</option>' + opsi(arr, label) + '</select>';
+  const status = () => {
+    const a = $('kelancaran').value, b = $('tajwid').value;
+    const s = a && b ? (a === 'Tertolak' || b === 'Tertolak' ? 'Ulang'
