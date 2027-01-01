@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tahfidz Qohton</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html,body{margin:0;height:100%;font-family:sans-serif}
+    iframe{border:0;width:100%;height:100%;display:block}
+    #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff}
+    #install{display:none;position:fixed;left:16px;right:16px;bottom:16px;gap:8px}
+    #install button{padding:14px;border:0;border-radius:10px;font-size:16px}
+    #btnInstall{flex:1;background:#0f766e;color:#fff}
+  </style>
+</head>
+<body>
+  <div id="loading">Memuat aplikasi...</div>
+  <iframe id="app" title="Tahfidz Qohton"
+    src="https://script.google.com/macros/s/AKfycbyVhSzTmbL2-QOdELuXNoQBExFHFBMMOZMdX9zFytB_TaVLJ2cpah-1R9jPPUXT6gUf/exec"
+    allow="camera; microphone; geolocation; clipboard-write"></iframe>
+  <div id="install">
+    <button id="btnInstall">Instal Aplikasi</button>
+    <button id="btnClose">✕</button>
+  </div>
+  <script>
+    document.getElementById('app').onload = () =>
+      document.getElementById('loading').style.display = 'none';
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+    const box = document.getElementById('install');
+    let promptEvent;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      promptEvent = e;
+      box.style.display = 'flex';
+    });
+    document.getElementById('btnInstall').onclick = async () => {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+      box.style.display = 'none';
+    };
+    document.getElementById('btnClose').onclick = () => box.style.display = 'none';
+  </script>
+</body>
+</html>
