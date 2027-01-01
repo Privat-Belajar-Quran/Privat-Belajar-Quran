@@ -188,4 +188,78 @@ function halamanIsi(p) {
   const pilih = (id, teks, arr, label) => '<label>' + teks + '</label><select id="' + id + '" required><option value="">- pilih -</option>' + opsi(arr, label) + '</select>';
   const status = () => {
     const a = $('kelancaran').value, b = $('tajwid').value;
-    const s = a && b ? (a === 'Tertolak' || b === 'Tertolak' ? 'Ulang'
+    const s = a && b ? (a === 'Tertolak' || b === 'Tertolak' ? 'Ulang' : 'Lulus') : '-';
+    $('status').textContent = s; $('status').className = s;
+  };
+
+  function formulir() {
+    const f = $('form');
+    f.hidden = !materi || !data.length;
+    if (f.hidden) return;
+    const taqdim = $('tahap').value === 'taqdim', mbb = materi === 'mbb';
+    let h = '<h3>' + (taqdim ? 'Taqdim ' : 'Talqin ') + (mbb ? 'MBB' : 'Hafalan') + '</h3>';
+    if (!mbb) h += pilih('surat', 'Surat', o.surat);
+    else if (!taqdim) h += angka('jilid', 'Jilid');
+    h += angka('dari', mbb ? 'Halaman dari' : 'Ayat dari') + angka('ke', mbb ? 'Halaman ke' : 'Ayat ke');
+    if (taqdim) {
+      const label = n => n + ' (' + KET[n] + ')';
+      h += pilih('kelancaran', 'Penilaian Kelancaran', o.nilai, label) + pilih('tajwid', 'Penilaian Tajwid', o.nilai, label) +
+        '<p>Status: <b id="status">-</b></p>';
+    }
+    f.innerHTML = h + '<button class="penuh">Simpan</button>';
+    const lama = (baris() || {})[jenis()] || {};
+    f.querySelectorAll('input,select').forEach(el => el.value = lama[el.id] || '');
+    if (taqdim) { $('kelancaran').onchange = $('tajwid').onchange = status; status(); }
+  }
+  function isiPertemuan() {
+    $('pertemuan').innerHTML = opsi(data.filter(d => d.pekan == $('pekan').value).map(d => d.pertemuan));
+    formulir();
+  }
+  function muat() {
+    const n = ++urutan, s = sesi;
+    data = []; $('form').hidden = true; $('pekan').innerHTML = $('pertemuan').innerHTML = '';
+    panggil('ambilData', [s.token, p.id, $('bulan').value], h => {
+      if (n !== urutan || s !== sesi || !$('pekan')) return;
+      data = h;
+      $('pekan').innerHTML = opsi([...new Set(h.map(d => d.pekan))]);
+      isiPertemuan();
+    });
+  }
+  [['sHafalan','hafalan','sMbb'], ['sMbb','mbb','sHafalan']].forEach(([id, m, lain]) => $(id).onchange = () => {
+    $(lain).checked = false;
+    materi = $(id).checked ? m : ''; formulir();
+  });
+  $('bulan').onchange = muat;
+  $('pekan').onchange = isiPertemuan;
+  $('pertemuan').onchange = $('tahap').onchange = formulir;
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const d = { id: p.id, bulan: $('bulan').value, pekan: $('pekan').value, pertemuan: $('pertemuan').value, jenis: jenis() };
+    $('form').querySelectorAll('input,select').forEach(el => d[el.id] = el.value);
+    const tombol = $('form').querySelector('button'), target = baris();
+    tombol.disabled = true;
+    panggil('simpanData', [sesi.token, d], st => {
+      const baru = Object.assign({}, target[d.jenis], d);
+      if (st) baru.status = st;
+      target[d.jenis] = baru;
+      if (d.jenis === 'talqin_mbb') target.taqdim_mbb.jilid = d.jilid;
+      pesan('Tersimpan' + (st ? ' - ' + st : ''));
+    }, () => tombol.disabled = false);
+  };
+  muat();
+}
+halamanUtama();
+
+// ===== INSTAL APLIKASI =====
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+const btn = document.getElementById('btnInstall');
+let promptEvent;
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) btn.style.display = 'none';
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; });
+btn.onclick = async () => {
+  if (promptEvent) { promptEvent.prompt(); await promptEvent.userChoice; promptEvent = null; }
+  else alert('Cara instal:\n\nAndroid (Chrome): menu ⋮ > Tambahkan ke layar utama\niPhone (Safari): tombol Bagikan > Tambah ke Layar Utama\nMac (Safari): menu File > Tambahkan ke Dock');
+};
+</script>
+</body>
+</html>
