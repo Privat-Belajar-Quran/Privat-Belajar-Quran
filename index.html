@@ -38,6 +38,18 @@
   tbody tr:last-child td{border-bottom:0}
   .Ulang{color:#b3402f;font-weight:bold}
   .predikat{font-weight:bold;color:#86643f}
+  .saklar{display:flex;gap:4px;padding:5px;margin-bottom:14px;background:#fffdfa;border:2px solid #e0d1bb;border-radius:999px}
+  .saklar button{flex:1;padding:11px 4px;border-radius:999px;background:transparent;color:#7a6756;transition:background .25s,color .25s}
+  .saklar button.aktif{background:#86643f;color:#fff;box-shadow:0 3px 8px #5a452733}
+  .sheet th,.sheet td{border-right:1px solid #e0d1bb;border-bottom:1px solid #e0d1bb}
+  .sheet tr>th:last-child,.sheet tr>td:last-child{border-right:0}
+  .sheet tbody tr:nth-child(even) td{background:#f9f5ee}
+  .hp{display:none}
+  .kartu{border:1px solid #e6dbcc;border-radius:14px;overflow:hidden;margin-bottom:10px;font-size:14px}
+  .kartu div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px}
+  .kartu .kepala{background:#ede4da;font-weight:bold}
+  .kartu .nilai{border-top:1px solid #ece3d6;color:#7a6756}
+  @media(max-width:599px){.lebar{display:none}.hp{display:block}}
   #pesan{position:fixed;left:16px;right:16px;bottom:16px;max-width:600px;margin:auto;padding:12px;border-radius:10px;background:#3b2f28;color:#fff;text-align:center;display:none}
 </style>
 </head>
@@ -68,18 +80,31 @@ function panggil(nama, args, sukses, selesai) {
     .then(j => { if (selesai) selesai(); if (j.ok) sukses(j.hasil); else pesan(j.pesan); });
 }
 
+// Saklar model kapsul
+const saklar = (id, isi, aktif) => '<div class="saklar" id="' + id + '">' +
+  isi.map(x => '<button type="button" data-v="' + aman(x[0]) + '" class="' + (x[0] == aktif ? 'aktif' : '') + '">' + aman(x[1]) + '</button>').join('') + '</div>';
+function pasangSaklar(id, pilih) {
+  const tombol = $(id).querySelectorAll('button');
+  tombol.forEach(b => b.onclick = () => {
+    tombol.forEach(x => x.classList.toggle('aktif', x === b));
+    pilih(b.dataset.v);
+  });
+}
+
 // ===== PORTAL UTAMA =====
 function halamanUtama() {
   sesi = null;
   app.innerHTML =
     hero('Pembelajaran Al-Qur\'an Secara Intensif', 'Privat Belajar Quran') +
+    saklar('sMasuk', [['fPeserta', 'Peserta'], ['fGuru', 'Pengajar']], 'fPeserta') +
     '<form class="blok" id="fPeserta"><h3>Portal Masuk Peserta</h3>' +
     '<label>Username</label><input id="user" autocapitalize="none" required>' +
     '<label>Password</label><input id="sandi" type="password" required>' +
     '<button class="penuh">Masuk</button></form>' +
-    '<form class="blok" id="fGuru"><h3>Portal Masuk Pengajar</h3>' +
+    '<form class="blok" id="fGuru" hidden><h3>Portal Masuk Pengajar</h3>' +
     '<label>Password</label><input id="sandiGuru" type="password" required>' +
     '<button class="penuh">Masuk</button></form>';
+  pasangSaklar('sMasuk', v => { $('fPeserta').hidden = v !== 'fPeserta'; $('fGuru').hidden = v !== 'fGuru'; });
   const kirim = (form, fn, args, lanjut) => form.onsubmit = e => {
     e.preventDefault();
     const b = form.querySelector('button'); b.disabled = true;
@@ -101,21 +126,31 @@ function halamanPeserta() {
   panggil('ambilData', [s.token, ''], data => {
     if (s !== sesi || !$('tabel')) return;
     $('bulan').innerHTML = opsi(bulanDari(data));
-    const gambar = () => $('tabel').innerHTML = data.filter(d => d.bulan === $('bulan').value).map(kartuPekan).join('');
+    const gambar = () => $('tabel').innerHTML = rekap(data, $('bulan').value);
     $('bulan').onchange = gambar;
     gambar();
   });
 }
 
-function kartuPekan(d) {
+// Susunan tabel sama dengan Google Sheet. Di HP tampil ringkas per pekan.
+function rekap(data, bulan) {
   const v = x => aman(x || '-');
-  return '<div class="blok"><h3>Pekan ' + d.pekan + '</h3>' +
-    '<div class="gulir"><table><thead><tr><th></th><th>Surat</th><th>Ayat</th></tr></thead><tbody>' +
-    '<tr><th>Dari</th><td>' + v(d.suratDari) + '</td><td>' + v(d.ayatDari) + '</td></tr>' +
-    '<tr><th>Sampai</th><td>' + v(d.suratSampai) + '</td><td>' + v(d.ayatSampai) + '</td></tr></tbody></table></div>' +
-    '<div class="gulir" style="margin-top:10px"><table><thead><tr><th>Itqon</th><th>Tajwid</th><th>Predikat</th></tr></thead><tbody><tr>' +
-    '<td>' + v(d.itqon) + '</td><td>' + v(d.tajwid) + '</td><td class="predikat ' + (d.predikat === 'Ulang' ? 'Ulang' : '') + '">' + v(d.predikat) + '</td>' +
-    '</tr></tbody></table></div></div>';
+  const baris = data.filter(d => d.bulan === bulan);
+  const pre = d => '<span class="predikat ' + (d.predikat === 'Ulang' ? 'Ulang' : '') + '">' + v(d.predikat) + '</span>';
+  const tabel = '<div class="gulir lebar"><table class="sheet"><thead>' +
+    '<tr><th rowspan="3">Pekan</th><th colspan="4">Setoran Hafalan</th><th colspan="3">Penilaian</th></tr>' +
+    '<tr><th colspan="2">Dari</th><th colspan="2">Sampai</th><th rowspan="2">Itqon</th><th rowspan="2">Tajwid</th><th rowspan="2">Predikat</th></tr>' +
+    '<tr><th>Surat</th><th>Ayat</th><th>Surat</th><th>Ayat</th></tr></thead><tbody>' +
+    baris.map(d => '<tr><td><b>' + d.pekan + '</b></td><td>' + v(d.suratDari) + '</td><td>' + v(d.ayatDari) + '</td><td>' + v(d.suratSampai) +
+      '</td><td>' + v(d.ayatSampai) + '</td><td>' + v(d.itqon) + '</td><td>' + v(d.tajwid) + '</td><td>' + pre(d) + '</td></tr>').join('') +
+    '</tbody></table></div>';
+  const ayat = (s, a) => s ? aman(s) + ' : ' + v(a) : '-';
+  const kartu = '<div class="hp">' + baris.map(d =>
+    '<div class="kartu"><div class="kepala"><span>Pekan ' + d.pekan + '</span>' + pre(d) + '</div>' +
+    '<div><span>Dari</span><b>' + ayat(d.suratDari, d.ayatDari) + '</b></div>' +
+    '<div><span>Sampai</span><b>' + ayat(d.suratSampai, d.ayatSampai) + '</b></div>' +
+    '<div class="nilai"><span>Itqon ' + v(d.itqon) + '</span><span>Tajwid ' + v(d.tajwid) + '</span></div></div>').join('') + '</div>';
+  return '<div class="blok"><h3>' + aman(bulan) + '</h3>' + tabel + kartu + '</div>';
 }
 
 // ===== PORTAL PENGAJAR =====
@@ -141,17 +176,19 @@ function halamanIsi(p) {
     const o = s.opsi;
     const pilih = (id, teks, arr) => '<label>' + teks + '</label><select id="' + id + '" required><option value="">- pilih -</option>' + opsi(arr) + '</select>';
     const angka = (id, teks) => '<label>' + teks + '</label><input id="' + id + '" type="number" min="1" max="286" required>';
+    let pekan;
     wadah.innerHTML =
-      '<div class="blok"><label>Bulan</label><select id="bulan">' + opsi(bulanDari(data)) + '</select>' +
-      '<label>Pekan</label><select id="pekan"></select></div>' +
-      '<form id="form">' +
+      saklar('sMode', [['isi', 'Isi Nilai'], ['rekap', 'Rekap']], 'isi') +
+      '<div class="blok"><label>Bulan</label><select id="bulan">' + opsi(bulanDari(data)) + '</select></div>' +
+      '<div id="rekap" hidden></div>' +
+      '<form id="form"><label>Pekan</label><div id="pekan"></div>' +
       '<div class="blok"><h3>Dari</h3>' + pilih('suratDari', 'Surat', o.surat) + angka('ayatDari', 'Ayat') + '</div>' +
       '<div class="blok"><h3>Sampai</h3>' + pilih('suratSampai', 'Surat', o.surat) + angka('ayatSampai', 'Ayat') + '</div>' +
       '<div class="blok"><h3>Penilaian</h3>' + pilih('itqon', 'Itqon', o.nilai) + pilih('tajwid', 'Tajwid', o.nilai) +
       '<p>Predikat: <b id="predikat">-</b></p><button class="penuh">Simpan</button></div></form>';
 
     const form = $('form');
-    const baris = () => data.find(d => d.bulan === $('bulan').value && d.pekan == $('pekan').value);
+    const baris = () => data.find(d => d.bulan === $('bulan').value && d.pekan == pekan);
     const hitung = () => {
       const a = $('itqon').value, b = $('tajwid').value;
       const h = a && b ? predikat(Math.min(a, b)) : '-';
@@ -163,19 +200,28 @@ function halamanIsi(p) {
       form.querySelectorAll('input,select').forEach(el => el.value = lama[el.id] || '');
       hitung();
     };
+    const isiRekap = () => $('rekap').innerHTML = rekap(data, $('bulan').value);
     const isiPekan = () => {
-      $('pekan').innerHTML = opsi(data.filter(d => d.bulan === $('bulan').value).map(d => d.pekan), n => 'Pekan ' + n);
+      const daftar = data.filter(d => d.bulan === $('bulan').value);
+      pekan = daftar.length ? daftar[0].pekan : '';
+      $('pekan').innerHTML = saklar('sPekan', daftar.map(d => [d.pekan, d.pekan]), pekan);
+      pasangSaklar('sPekan', v => { pekan = v; isiForm(); });
       isiForm();
+      isiRekap();
     };
     $('bulan').onchange = isiPekan;
-    $('pekan').onchange = isiForm;
+    pasangSaklar('sMode', v => {
+      form.hidden = v !== 'isi';
+      $('rekap').hidden = v !== 'rekap';
+      isiRekap();
+    });
     $('itqon').onchange = $('tajwid').onchange = hitung;
     form.onsubmit = e => {
       e.preventDefault();
       const target = baris();
       const d = { id: p.id, bulan: target.bulan, pekan: target.pekan };
       form.querySelectorAll('input,select').forEach(el => d[el.id] = el.value);
-      const tombol = form.querySelector('button');
+      const tombol = form.querySelector('.penuh');
       tombol.disabled = true;
       panggil('simpanData', [s.token, d], hasil => {
         Object.assign(target, d, { predikat: hasil });
