@@ -29,20 +29,15 @@
   button:disabled{opacity:.5}
   .penuh{width:100%;margin-top:14px}
   .tipis{background:#ede4da;color:#7a6756;margin-bottom:12px}
-  .nama{display:block;width:100%;text-align:left;margin-bottom:10px;padding:16px;background:#fffdfa;color:#3b2f28;border:1px solid #ece3d6;border-left:6px solid #86643f;border-radius:16px}
-  .saklar{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:16px;margin:0;cursor:pointer}
-  .saklar input{appearance:none;-webkit-appearance:none;width:48px;height:27px;padding:0;border:0;border-radius:20px;background:#ddd0bf;position:relative;flex:none;cursor:pointer}
-  .saklar input:after{content:"";position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
-  .saklar input:checked{background:#86643f}
-  .saklar input:checked:after{left:24px}
-  .anak{margin:0 0 4px 12px;padding-left:12px;border-left:3px solid #e0d1bb}
+  .nama{display:block;width:100%;text-align:left;margin-bottom:10px;padding:16px;background:#ede4da;color:#3b2f28;border:1px solid #e0d1bb;border-left:6px solid #86643f;border-radius:16px}
   .gulir{overflow-x:auto;border:1px solid #e6dbcc;border-radius:12px}
   table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}
   th{background:#ede4da}
   th,td{padding:8px 6px;border-bottom:1px solid #ece3d6;border-right:1px solid #ece3d6}
   tr>*:last-child{border-right:0}
   tbody tr:last-child td{border-bottom:0}
-  .Ulang{color:#b3402f;font-weight:bold}.Lulus{color:#3d7a46;font-weight:bold}
+  .Ulang{color:#b3402f;font-weight:bold}
+  .predikat{font-weight:bold;color:#86643f}
   #pesan{position:fixed;left:16px;right:16px;bottom:16px;max-width:600px;margin:auto;padding:12px;border-radius:10px;background:#3b2f28;color:#fff;text-align:center;display:none}
 </style>
 </head>
@@ -51,7 +46,7 @@
 <main id="app"></main>
 <div id="pesan"></div>
 <script>
-// Web app URL dari Apps Script
+// Tempel Web app URL kamu (yang berakhiran /exec) di antara tanda kutip
 const API = 'https://script.google.com/macros/s/AKfycbyeaKS--FEi4mbdkRv2uYo5PAwMAnb_N8a3rKcqEDgPNAp8_hWj7MhIVzchxzbhzKNe/exec';
 
 const app = document.getElementById('app');
@@ -94,66 +89,33 @@ function halamanUtama() {
   kirim($('fGuru'), 'masukPengajar', () => [$('sandiGuru').value], halamanPengajar);
 }
 
-// ===== PORTAL PESERTA =====
-const saklar = (id, teks) => '<label class="saklar"><span>' + teks + '</span><input type="checkbox" id="' + id + '"></label>';
+// ===== PORTAL PESERTA (hanya melihat) =====
+const bulanDari = data => [...new Set(data.map(d => d.bulan))];
 
 function halamanPeserta() {
   app.innerHTML = '<button class="tipis" id="keluar">Keluar</button>' + hero(aman(sesi.nama), 'Peserta') +
-    (!sesi.punyaData ? '' :
-    '<div class="blok"><h2>Hasil Pembelajaran Peserta</h2>' +
-    ['taqdim','talqin'].map(j => saklar(j, j === 'taqdim' ? 'Taqdim' : 'Talqin') +
-      '<div class="anak" id="anak_' + j + '" hidden>' + saklar(j + '_hafalan', 'Hafalan') + saklar(j + '_mbb', 'MBB') + '</div>').join('') +
-    '</div><div id="wadah" hidden><div class="blok"><label>Bulan</label><select id="bulan">' + opsi(sesi.opsi.bulan) +
-    '</select></div><div id="tabel"></div></div>');
+    '<div class="blok"><h2>Hasil Setoran Hafalan</h2><label>Bulan</label><select id="bulan"></select></div>' +
+    '<div id="tabel"><div class="blok">Memuat...</div></div>';
   $('keluar').onclick = halamanUtama;
-  if (!sesi.punyaData) return;
-
-  const boleh = ['taqdim','talqin'];
-  let pilihan = '', data = null, urutan = 0;
-  function muat() {
-    const n = ++urutan, s = sesi;
-    data = null; $('tabel').innerHTML = '<div class="blok">Memuat...</div>';
-    panggil('ambilData', [s.token, '', $('bulan').value], h => {
-      if (n !== urutan || s !== sesi || !$('tabel')) return;
-      data = h; gambar();
-    });
-  }
-  function gambar() {
-    $('wadah').hidden = !pilihan;
-    if (pilihan && data) $('tabel').innerHTML = tabelPekan(data, pilihan);
-  }
-  boleh.forEach(j => {
-    $(j).onchange = () => {
-      boleh.forEach(k => {
-        if (k !== j) $(k).checked = false;
-        $('anak_' + k).hidden = !$(k).checked;
-        $(k + '_hafalan').checked = $(k + '_mbb').checked = false;
-      });
-      pilihan = ''; gambar();
-    };
-    ['hafalan','mbb'].forEach(m => $(j + '_' + m).onchange = () => {
-      const id = j + '_' + m, nyala = $(id).checked;
-      $(j + '_hafalan').checked = $(j + '_mbb').checked = false;
-      $(id).checked = nyala;
-      pilihan = nyala ? id : ''; gambar();
-    });
+  const s = sesi;
+  panggil('ambilData', [s.token, ''], data => {
+    if (s !== sesi || !$('tabel')) return;
+    $('bulan').innerHTML = opsi(bulanDari(data));
+    const gambar = () => $('tabel').innerHTML = data.filter(d => d.bulan === $('bulan').value).map(kartuPekan).join('');
+    $('bulan').onchange = gambar;
+    gambar();
   });
-  $('bulan').onchange = muat;
-  muat();
 }
 
-function tabelPekan(data, jenis) {
-  const taqdim = jenis.startsWith('taqdim'), mbb = jenis.endsWith('mbb');
-  const kolom = [['pertemuan','Pertemuan'], mbb ? ['jilid','Jilid'] : ['surat','Surat'],
-    ['dari', mbb ? 'Hal. Dari' : 'Ayat Dari'], ['ke', mbb ? 'Hal. Ke' : 'Ayat Ke']];
-  if (taqdim) kolom.push(['kelancaran','Kelancaran'], ['tajwid','Tajwid'], ['status','Status']);
-  const pekan = [...new Set(data.map(d => d.pekan))];
-  return pekan.map(p => '<div class="blok"><h3>Pekan ' + p + '</h3><div class="gulir"><table><thead><tr>' +
-    kolom.map(k => '<th>' + k[1] + '</th>').join('') + '</tr></thead><tbody>' +
-    data.filter(d => d.pekan === p).map(d => '<tr>' + kolom.map(k => {
-      const v = k[0] === 'pertemuan' ? d.pertemuan : d[jenis][k[0]];
-      return '<td class="' + (k[0] === 'status' ? aman(v) : '') + '">' + aman(v || '-') + '</td>';
-    }).join('') + '</tr>').join('') + '</tbody></table></div></div>').join('');
+function kartuPekan(d) {
+  const v = x => aman(x || '-');
+  return '<div class="blok"><h3>Pekan ' + d.pekan + '</h3>' +
+    '<div class="gulir"><table><thead><tr><th></th><th>Surat</th><th>Ayat</th></tr></thead><tbody>' +
+    '<tr><th>Dari</th><td>' + v(d.suratDari) + '</td><td>' + v(d.ayatDari) + '</td></tr>' +
+    '<tr><th>Sampai</th><td>' + v(d.suratSampai) + '</td><td>' + v(d.ayatSampai) + '</td></tr></tbody></table></div>' +
+    '<div class="gulir" style="margin-top:10px"><table><thead><tr><th>Itqon</th><th>Tajwid</th><th>Predikat</th></tr></thead><tbody><tr>' +
+    '<td>' + v(d.itqon) + '</td><td>' + v(d.tajwid) + '</td><td class="predikat ' + (d.predikat === 'Ulang' ? 'Ulang' : '') + '">' + v(d.predikat) + '</td>' +
+    '</tr></tbody></table></div></div>';
 }
 
 // ===== PORTAL PENGAJAR =====
@@ -165,88 +127,63 @@ function halamanPengajar() {
   app.querySelectorAll('.nama').forEach(b => b.onclick = () => halamanIsi(sesi.peserta[b.dataset.i]));
 }
 
-const KET = { 'Mumtaz':'salah tidak lebih dari 4', 'Baik Sekali':'salah tidak lebih dari 8', 'Baik':'salah tidak lebih dari 12',
-  'Diterima':'salah tidak lebih dari 16', 'Tertolak':'salah lebih dari 20' };
+// Harus sama dengan aturan di Kode.gs
+const predikat = n => n >= 99 ? 'Mumtaz' : n >= 90 ? 'Baik Sekali' : n >= 80 ? 'Baik' : n >= 70 ? 'Diterima' : 'Ulang';
 
 function halamanIsi(p) {
-  app.innerHTML = '<button class="tipis" id="kembali">Kembali</button>' + hero(aman(p.nama), 'Input hasil pembelajaran') + '<div id="isi"></div>';
+  app.innerHTML = '<button class="tipis" id="kembali">Kembali</button>' + hero(aman(p.nama), 'Setoran Hafalan') +
+    '<div id="isi"><div class="blok">Memuat...</div></div>';
   $('kembali').onclick = halamanPengajar;
-  if (!p.punyaData) return;
+  const s = sesi, wadah = $('isi');
 
-  const o = sesi.opsi;
-  $('isi').innerHTML =
-    '<div class="blok"><label>Bulan</label><select id="bulan">' + opsi(o.bulan) + '</select>' +
-    '<label>Pekan</label><select id="pekan"></select><label>Pertemuan</label><select id="pertemuan"></select>' +
-    '<label>Jenis</label><select id="tahap"><option value="taqdim">Taqdim</option><option value="talqin">Talqin</option></select></div>' +
-    '<div class="blok">' + saklar('sHafalan', 'Hafalan') + saklar('sMbb', 'MBB') + '</div>' +
-    '<form id="form" class="blok" hidden></form>';
+  panggil('ambilData', [s.token, p.id], data => {
+    if (s !== sesi || $('isi') !== wadah) return;
+    const o = s.opsi;
+    const pilih = (id, teks, arr) => '<label>' + teks + '</label><select id="' + id + '" required><option value="">- pilih -</option>' + opsi(arr) + '</select>';
+    const angka = (id, teks) => '<label>' + teks + '</label><input id="' + id + '" type="number" min="1" max="286" required>';
+    wadah.innerHTML =
+      '<div class="blok"><label>Bulan</label><select id="bulan">' + opsi(bulanDari(data)) + '</select>' +
+      '<label>Pekan</label><select id="pekan"></select></div>' +
+      '<form id="form">' +
+      '<div class="blok"><h3>Dari</h3>' + pilih('suratDari', 'Surat', o.surat) + angka('ayatDari', 'Ayat') + '</div>' +
+      '<div class="blok"><h3>Sampai</h3>' + pilih('suratSampai', 'Surat', o.surat) + angka('ayatSampai', 'Ayat') + '</div>' +
+      '<div class="blok"><h3>Penilaian</h3>' + pilih('itqon', 'Itqon', o.nilai) + pilih('tajwid', 'Tajwid', o.nilai) +
+      '<p>Predikat: <b id="predikat">-</b></p><button class="penuh">Simpan</button></div></form>';
 
-  let data = [], materi = '', urutan = 0;
-  const jenis = () => $('tahap').value + '_' + materi;
-  const baris = () => data.find(d => d.pekan == $('pekan').value && d.pertemuan == $('pertemuan').value);
-  const angka = (id, teks) => '<label>' + teks + '</label><input id="' + id + '" type="number" min="1" max="999" required>';
-  const pilih = (id, teks, arr, label) => '<label>' + teks + '</label><select id="' + id + '" required><option value="">- pilih -</option>' + opsi(arr, label) + '</select>';
-  const status = () => {
-    const a = $('kelancaran').value, b = $('tajwid').value;
-    const s = a && b ? (a === 'Tertolak' || b === 'Tertolak' ? 'Ulang' : 'Lulus') : '-';
-    $('status').textContent = s; $('status').className = s;
-  };
-
-  function formulir() {
-    const f = $('form');
-    f.hidden = !materi || !data.length;
-    if (f.hidden) return;
-    const taqdim = $('tahap').value === 'taqdim', mbb = materi === 'mbb';
-    let h = '<h3>' + (taqdim ? 'Taqdim ' : 'Talqin ') + (mbb ? 'MBB' : 'Hafalan') + '</h3>';
-    if (!mbb) h += pilih('surat', 'Surat', o.surat);
-    else if (!taqdim) h += angka('jilid', 'Jilid');
-    h += angka('dari', mbb ? 'Halaman dari' : 'Ayat dari') + angka('ke', mbb ? 'Halaman ke' : 'Ayat ke');
-    if (taqdim) {
-      const label = n => n + ' (' + KET[n] + ')';
-      h += pilih('kelancaran', 'Penilaian Kelancaran', o.nilai, label) + pilih('tajwid', 'Penilaian Tajwid', o.nilai, label) +
-        '<p>Status: <b id="status">-</b></p>';
-    }
-    f.innerHTML = h + '<button class="penuh">Simpan</button>';
-    const lama = (baris() || {})[jenis()] || {};
-    f.querySelectorAll('input,select').forEach(el => el.value = lama[el.id] || '');
-    if (taqdim) { $('kelancaran').onchange = $('tajwid').onchange = status; status(); }
-  }
-  function isiPertemuan() {
-    $('pertemuan').innerHTML = opsi(data.filter(d => d.pekan == $('pekan').value).map(d => d.pertemuan));
-    formulir();
-  }
-  function muat() {
-    const n = ++urutan, s = sesi;
-    data = []; $('form').hidden = true; $('pekan').innerHTML = $('pertemuan').innerHTML = '';
-    panggil('ambilData', [s.token, p.id, $('bulan').value], h => {
-      if (n !== urutan || s !== sesi || !$('pekan')) return;
-      data = h;
-      $('pekan').innerHTML = opsi([...new Set(h.map(d => d.pekan))]);
-      isiPertemuan();
-    });
-  }
-  [['sHafalan','hafalan','sMbb'], ['sMbb','mbb','sHafalan']].forEach(([id, m, lain]) => $(id).onchange = () => {
-    $(lain).checked = false;
-    materi = $(id).checked ? m : ''; formulir();
+    const form = $('form');
+    const baris = () => data.find(d => d.bulan === $('bulan').value && d.pekan == $('pekan').value);
+    const hitung = () => {
+      const a = $('itqon').value, b = $('tajwid').value;
+      const h = a && b ? predikat(Math.min(a, b)) : '-';
+      $('predikat').textContent = h;
+      $('predikat').className = h === 'Ulang' ? 'Ulang' : 'predikat';
+    };
+    const isiForm = () => {
+      const lama = baris() || {};
+      form.querySelectorAll('input,select').forEach(el => el.value = lama[el.id] || '');
+      hitung();
+    };
+    const isiPekan = () => {
+      $('pekan').innerHTML = opsi(data.filter(d => d.bulan === $('bulan').value).map(d => d.pekan), n => 'Pekan ' + n);
+      isiForm();
+    };
+    $('bulan').onchange = isiPekan;
+    $('pekan').onchange = isiForm;
+    $('itqon').onchange = $('tajwid').onchange = hitung;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const target = baris();
+      const d = { id: p.id, bulan: target.bulan, pekan: target.pekan };
+      form.querySelectorAll('input,select').forEach(el => d[el.id] = el.value);
+      const tombol = form.querySelector('button');
+      tombol.disabled = true;
+      panggil('simpanData', [s.token, d], hasil => {
+        Object.assign(target, d, { predikat: hasil });
+        pesan('Tersimpan - ' + hasil);
+      }, () => tombol.disabled = false);
+    };
+    isiPekan();
   });
-  $('bulan').onchange = muat;
-  $('pekan').onchange = isiPertemuan;
-  $('pertemuan').onchange = $('tahap').onchange = formulir;
-  $('form').onsubmit = e => {
-    e.preventDefault();
-    const d = { id: p.id, bulan: $('bulan').value, pekan: $('pekan').value, pertemuan: $('pertemuan').value, jenis: jenis() };
-    $('form').querySelectorAll('input,select').forEach(el => d[el.id] = el.value);
-    const tombol = $('form').querySelector('button'), target = baris();
-    tombol.disabled = true;
-    panggil('simpanData', [sesi.token, d], st => {
-      const baru = Object.assign({}, target[d.jenis], d);
-      if (st) baru.status = st;
-      target[d.jenis] = baru;
-      if (d.jenis === 'talqin_mbb') target.taqdim_mbb.jilid = d.jilid;
-      pesan('Tersimpan' + (st ? ' - ' + st : ''));
-    }, () => tombol.disabled = false);
-  };
-  muat();
 }
 halamanUtama();
 
